@@ -21,11 +21,18 @@ import {
 interface ResumePreviewProps {
     isOpen: boolean;
     onClose: () => void;
+    initialResumeId?: string;
 }
 
-const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
+const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose, initialResumeId }) => {
     const { theme, toggleTheme } = useTheme();
-    const [selectedResumeId, setSelectedResumeId] = useState<string>('sde');
+    const [selectedResumeId, setSelectedResumeId] = useState<string>(initialResumeId || 'sde');
+
+    React.useEffect(() => {
+        if (isOpen && initialResumeId) {
+            setSelectedResumeId(initialResumeId);
+        }
+    }, [isOpen, initialResumeId]);
     const [viewMode, setViewMode] = useState<'interactive' | 'pdf'>('interactive');
     const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
     const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
@@ -99,16 +106,19 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
         setThemeConfig(DEFAULT_RESUME_THEME);
     };
 
-    // Completely hide main navbar when resume modal is open to eliminate any overlap
+    // Completely hide main navbar and lock background scroll when resume modal is open
     React.useEffect(() => {
         const nav = document.querySelector("nav");
         if (isOpen) {
             if (nav) nav.style.display = "none";
+            document.body.style.overflow = "hidden";
         } else {
             if (nav) nav.style.display = "";
+            document.body.style.overflow = "";
         }
         return () => {
             if (nav) nav.style.display = "";
+            document.body.style.overflow = "";
         };
     }, [isOpen]);
 
@@ -484,7 +494,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                         initial={{ opacity: 0, scale: 0.98, y: 15 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.98, y: 15 }}
-                        className="fixed inset-2 md:inset-6 lg:inset-8 bg-dark-card border border-white/10 rounded-2xl shadow-2xl z-[99999] flex flex-col overflow-hidden text-text print:static print:inset-0 print:border-0 print:bg-white print:text-black"
+                        className="fixed inset-1 sm:inset-2 bg-dark-card border border-white/10 rounded-2xl shadow-2xl z-[99999] flex flex-col overflow-hidden text-text print:static print:inset-0 print:border-0 print:bg-white print:text-black"
                     >
                         {/* Header Bar */}
                         <div className="flex flex-wrap items-center justify-between p-4 md:px-6 border-b border-dark bg-dark-card gap-3 print:hidden">
@@ -692,26 +702,23 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                 />
                             )}
 
-                        <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-dark custom-scrollbar print:p-0 print:overflow-visible">
+                        <div className="flex-1 overflow-y-auto p-2 md:p-4 bg-dark custom-scrollbar print:p-0 print:overflow-visible">
                             {viewMode === 'pdf' ? (
-                                <div className="w-full h-full min-h-[600px] rounded-2xl overflow-hidden border border-white/10 bg-dark-card flex flex-col">
+                                <div className="w-full h-full min-h-[600px] rounded-2xl overflow-hidden border border-white/10 bg-white flex flex-col">
                                     <div className="p-3 bg-dark border-b border-dark flex items-center justify-between text-xs font-mono text-text-muted">
-                                        <span>Google Drive PDF Viewer: {activeResume.title}</span>
-                                        <a
-                                            href={drivePdfUrl}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="text-primary hover:underline flex items-center gap-1"
+                                        <span>Live Compiled Print Preview: {activeResume.title}</span>
+                                        <button
+                                            onClick={exportAsPDF}
+                                            className="text-primary hover:underline flex items-center gap-1 cursor-pointer"
                                         >
-                                            <span>Open in New Tab</span>
-                                            <ExternalLink size={12} />
-                                        </a>
+                                            <Printer size={12} />
+                                            <span>Print / Save as PDF</span>
+                                        </button>
                                     </div>
                                     <iframe
-                                        src={drivePdfUrl.replace('/view?usp=sharing', '/preview').replace('/view?usp=drive_link', '/preview')}
-                                        title={`${activeResume.title} PDF`}
-                                        className="w-full flex-1 border-0"
-                                        allow="autoplay"
+                                        srcDoc={buildFullResumeHtml(activeResume)}
+                                        title={`${activeResume.title} Live Print Preview`}
+                                        className="w-full flex-1 border-0 bg-white"
                                     />
                                 </div>
                             ) : (() => {

@@ -29,6 +29,7 @@ const VideoTheaterModal: React.FC = () => {
             if (e.key === 'Escape') {
                 closeTheater();
             } else if (e.key === ' ' || e.code === 'Space') {
+                if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement) return;
                 e.preventDefault();
                 togglePlay();
             }
@@ -50,7 +51,7 @@ const VideoTheaterModal: React.FC = () => {
     const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
 
     const modalContent = (
-        <div className="fixed inset-0 z-[2147483647] flex items-center justify-center p-3 sm:p-6 md:p-10 pointer-events-auto select-none">
+        <div className="fixed inset-0 z-[2147483647] flex items-center justify-center p-1 sm:p-2 pointer-events-auto select-none">
             {/* Backdrop */}
             <div
                 onClick={closeTheater}
@@ -58,7 +59,7 @@ const VideoTheaterModal: React.FC = () => {
             />
 
             {/* Modal Box */}
-            <div className="relative z-10 w-full max-w-6xl max-h-[92vh] h-full flex flex-col rounded-2xl bg-dark-card border border-dark shadow-2xl overflow-hidden">
+            <div className="relative z-10 w-full max-w-[96vw] max-h-[96vh] h-full flex flex-col rounded-2xl bg-dark-card border border-dark shadow-2xl overflow-hidden">
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-3.5 bg-dark border-b border-dark shrink-0">
                     <div className="flex items-center gap-3 truncate pr-4">

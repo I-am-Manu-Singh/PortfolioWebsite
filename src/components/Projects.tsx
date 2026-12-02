@@ -242,8 +242,8 @@ const Projects: React.FC = () => {
                                                     rel="noreferrer"
                                                     className={`inline-flex items-center gap-1.5 text-xs font-mono font-medium px-3 py-1.5 rounded-lg border transition-all ${
                                                         link.label.includes('Maven') || link.label.includes('JitPack')
-                                                            ? 'bg-primary/15 text-primary-light border-primary/30 hover:bg-primary/25'
-                                                            : 'bg-white/5 text-text-muted hover:text-white border-dark hover:border-white/20'
+                                                            ? 'bg-primary/15 text-primary-light border-transparent hover:bg-primary/25'
+                                                            : 'bg-white/5 text-text-muted hover:text-white border-transparent hover:bg-white/10'
                                                     }`}
                                                 >
                                                     {link.label.includes('GitHub') ? <Github size={13} /> : <ExternalLink size={13} />}

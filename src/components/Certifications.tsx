@@ -73,7 +73,7 @@ const Certifications: React.FC = () => {
                                             href={cert.certificateUrl}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-primary/10 hover:bg-primary text-primary hover:text-white border border-primary/20 hover:border-transparent text-xs font-mono font-semibold transition-all shadow-sm"
+                                            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-primary/15 hover:bg-primary text-primary hover:text-white border border-transparent text-xs font-mono font-semibold transition-all shadow-sm"
                                         >
                                             <span>Preview Certificate</span>
                                             <ExternalLink size={11} />

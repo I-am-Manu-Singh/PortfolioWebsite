@@ -1,4 +1,3 @@
-import { RESUME_DRIVE_URL } from '../config/links';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, useAnimation } from 'framer-motion';
 import type { Variants } from 'framer-motion';
@@ -9,6 +8,8 @@ const ProfileImage = `${import.meta.env.BASE_URL}profile.jpg`;
 const ProfileImagePersonal = `${import.meta.env.BASE_URL}profile_person.png`;
 import SectionBackground from './SectionBackground';
 import ResumePreview from './ResumePreview';
+import ContactModal from './ContactModal';
+import { resumesList } from '../data/resumesData';
 
 const letterContainerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -48,6 +49,9 @@ interface HeroProps {
 const Hero: React.FC<HeroProps> = ({ setActiveTab, isUnlocked, setIsUnlocked }) => {
     const nameLetters = resumeData.basics.name.split("");
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    const [isContactOpen, setIsContactOpen] = useState(false);
+    const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState(false);
+    const [selectedResumeId, setSelectedResumeId] = useState<string>('sde');
     const [visitCount, setVisitCount] = useState<number | null>(null);
 
     // Matrix Interaction State
@@ -381,33 +385,58 @@ const Hero: React.FC<HeroProps> = ({ setActiveTab, isUnlocked, setIsUnlocked }) 
                     </p>
 
                     <div className="flex flex-wrap gap-4 z-20 relative">
-                        <motion.a
-                            href={`mailto:${resumeData.basics.email}`}
-                            className="group px-8 py-3 bg-transparent border border-primary text-primary hover:bg-primary/10 rounded-full font-mono transition-all flex items-center gap-2 overflow-hidden relative"
+                        <motion.button
+                            type="button"
+                            onClick={() => setIsContactOpen(true)}
+                            className="group px-8 py-3 bg-transparent border border-primary text-primary hover:bg-primary/10 rounded-full font-mono transition-all flex items-center gap-2 overflow-hidden relative cursor-pointer"
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
                         >
                             <span className="absolute inset-0 w-full h-full bg-primary/10 scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></span>
                             <Mail size={18} className="relative z-10" /> <span className="relative z-10">Contact Me</span>
-                        </motion.a>
+                        </motion.button>
                         <motion.button
-                            onClick={() => setIsPreviewOpen(true)}
+                            onClick={() => { setSelectedResumeId('sde'); setIsPreviewOpen(true); }}
                             className="px-6 py-3 bg-primary text-white rounded-full font-mono hover:bg-primary-light transition-all shadow-lg shadow-primary/25 flex items-center gap-2 cursor-pointer"
                             whileHover={{ scale: 1.05, boxShadow: "0 0 20px rgba(0,79,144,0.5)" }}
                             whileTap={{ scale: 0.95 }}
                         >
                             <FileText size={18} /> Preview Resumes
-                               </motion.button>
-                        <motion.a
-                            href={RESUME_DRIVE_URL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-6 py-3 bg-surface-card hover:bg-surface-elevated text-text border border-border-card rounded-full font-mono transition-all flex items-center gap-2 shadow-sm"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                        >
-                            <span>Download Resume</span> <ExternalLink size={16} />
-                        </motion.a>
+                        </motion.button>
+                        <div className="relative">
+                            <motion.button
+                                type="button"
+                                onClick={() => setIsDownloadMenuOpen(!isDownloadMenuOpen)}
+                                className="px-6 py-3 bg-surface-card hover:bg-surface-elevated text-text border border-border-card rounded-full font-mono transition-all flex items-center gap-2 shadow-sm cursor-pointer"
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                            >
+                                <span>Download Resume</span>
+                                <ExternalLink size={16} className={`transition-transform ${isDownloadMenuOpen ? 'rotate-90' : ''}`} />
+                            </motion.button>
+                            {isDownloadMenuOpen && (
+                                <div className="absolute left-0 mt-2 w-64 bg-dark-card border border-white/15 rounded-xl shadow-2xl py-2 z-50">
+                                    <div className="px-3.5 py-1 text-[10px] font-mono uppercase text-text-muted border-b border-dark mb-1">
+                                        Select Resume Track
+                                    </div>
+                                    {resumesList.map((res) => (
+                                        <button
+                                            key={res.id}
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedResumeId(res.id);
+                                                setIsDownloadMenuOpen(false);
+                                                setIsPreviewOpen(true);
+                                            }}
+                                            className="w-full px-3.5 py-2 text-left text-xs font-mono text-text hover:bg-dark flex items-center justify-between transition-colors cursor-pointer"
+                                        >
+                                            <span className="truncate">{res.title}</span>
+                                            <FileText size={13} className="text-primary shrink-0 ml-2" />
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                         {visitCount && (
                             <motion.div
                                 initial={{ opacity: 0 }}
@@ -639,7 +668,15 @@ const Hero: React.FC<HeroProps> = ({ setActiveTab, isUnlocked, setIsUnlocked }) 
             >
                 <ChevronDown className="text-text-muted" size={32} />
             </motion.div>
-            <ResumePreview isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} />
+            <ResumePreview
+                isOpen={isPreviewOpen}
+                onClose={() => setIsPreviewOpen(false)}
+                initialResumeId={selectedResumeId}
+            />
+            <ContactModal
+                isOpen={isContactOpen}
+                onClose={() => setIsContactOpen(false)}
+            />
         </section>
     );
 };
