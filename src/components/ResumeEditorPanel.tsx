@@ -530,6 +530,30 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
                                                 }}
                                                 className="w-full px-2 py-1 text-xs rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
                                             />
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                                <input
+                                                    type="text"
+                                                    value={exp.playStore || ''}
+                                                    placeholder="Play Store URL (optional)"
+                                                    onChange={(e) => {
+                                                        const next = [...resume.experiences];
+                                                        next[idx] = { ...exp, playStore: e.target.value || null };
+                                                        onUpdateResume({ ...resume, experiences: next });
+                                                    }}
+                                                    className="px-2 py-1 text-[11px] rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
+                                                />
+                                                <input
+                                                    type="text"
+                                                    value={exp.appStore || ''}
+                                                    placeholder="App Store URL (optional)"
+                                                    onChange={(e) => {
+                                                        const next = [...resume.experiences];
+                                                        next[idx] = { ...exp, appStore: e.target.value || null };
+                                                        onUpdateResume({ ...resume, experiences: next });
+                                                    }}
+                                                    className="px-2 py-1 text-[11px] rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
+                                                />
+                                            </div>
                                             <div className="space-y-1.5">
                                                 <div className="text-[10px] font-mono text-text-muted">Highlights</div>
                                                 {exp.highlights.map((hl, hIdx) => (
@@ -617,6 +641,20 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
                                                     className="flex-1 px-2 py-1 text-xs font-semibold rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
                                                 />
                                                 <button
+                                                    onClick={() => onUpdateResume({ ...resume, projects: moveItem(resume.projects, idx, -1) })}
+                                                    disabled={idx === 0}
+                                                    className="p-1 text-text-muted hover:text-text disabled:opacity-30 cursor-pointer"
+                                                >
+                                                    <ArrowUp size={12} />
+                                                </button>
+                                                <button
+                                                    onClick={() => onUpdateResume({ ...resume, projects: moveItem(resume.projects, idx, 1) })}
+                                                    disabled={idx === resume.projects.length - 1}
+                                                    className="p-1 text-text-muted hover:text-text disabled:opacity-30 cursor-pointer"
+                                                >
+                                                    <ArrowDown size={12} />
+                                                </button>
+                                                <button
                                                     onClick={() => onUpdateResume({
                                                         ...resume,
                                                         projects: resume.projects.filter((_, i) => i !== idx)
@@ -692,6 +730,101 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
                                     >
                                         <Plus size={13} />
                                         <span>Add Project</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* 6. Custom Sections */}
+                        <div className="border border-dark rounded-xl overflow-hidden bg-dark/40">
+                            <button
+                                onClick={() => toggleAccordion('custom')}
+                                className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-mono font-bold text-text hover:bg-dark/60 cursor-pointer"
+                            >
+                                <span>Custom Sections ({(resume.customSections || []).length})</span>
+                                {openSection === 'custom' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            </button>
+                            {openSection === 'custom' && (
+                                <div className="p-3 pt-1 space-y-3 border-t border-dark">
+                                    {(resume.customSections || []).map((sec, sIdx) => (
+                                        <div key={sec.id} className="p-2.5 rounded-lg bg-dark border border-white/10 space-y-2">
+                                            <div className="flex items-center gap-1">
+                                                <input
+                                                    type="text"
+                                                    value={sec.title}
+                                                    placeholder="Section Title (e.g., Certifications)"
+                                                    onChange={(e) => {
+                                                        const next = [...(resume.customSections || [])];
+                                                        next[sIdx] = { ...sec, title: e.target.value };
+                                                        onUpdateResume({ ...resume, customSections: next });
+                                                    }}
+                                                    className="flex-1 px-2 py-1 text-xs font-semibold rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
+                                                />
+                                                <button
+                                                    onClick={() => onUpdateResume({
+                                                        ...resume,
+                                                        customSections: (resume.customSections || []).filter((_, i) => i !== sIdx)
+                                                    })}
+                                                    className="p-1 text-red-400 hover:text-red-300 cursor-pointer"
+                                                >
+                                                    <Trash2 size={12} />
+                                                </button>
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                {sec.items.map((item, iIdx) => (
+                                                    <div key={iIdx} className="flex items-start gap-1">
+                                                        <input
+                                                            type="text"
+                                                            value={item}
+                                                            onChange={(e) => {
+                                                                const next = [...(resume.customSections || [])];
+                                                                const nextItems = [...sec.items];
+                                                                nextItems[iIdx] = e.target.value;
+                                                                next[sIdx] = { ...sec, items: nextItems };
+                                                                onUpdateResume({ ...resume, customSections: next });
+                                                            }}
+                                                            className="flex-1 px-2 py-1 text-[11px] rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
+                                                        />
+                                                        <button
+                                                            onClick={() => {
+                                                                const next = [...(resume.customSections || [])];
+                                                                next[sIdx] = {
+                                                                    ...sec,
+                                                                    items: sec.items.filter((_, i) => i !== iIdx)
+                                                                };
+                                                                onUpdateResume({ ...resume, customSections: next });
+                                                            }}
+                                                            className="p-1 text-red-400 hover:text-red-300 cursor-pointer"
+                                                        >
+                                                            <Trash2 size={11} />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                                <button
+                                                    onClick={() => {
+                                                        const next = [...(resume.customSections || [])];
+                                                        next[sIdx] = { ...sec, items: [...sec.items, 'New item...'] };
+                                                        onUpdateResume({ ...resume, customSections: next });
+                                                    }}
+                                                    className="text-[11px] font-mono text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                                                >
+                                                    <Plus size={11} /> Add Item
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <button
+                                        onClick={() => onUpdateResume({
+                                            ...resume,
+                                            customSections: [
+                                                ...(resume.customSections || []),
+                                                { id: `custom_${Date.now()}`, title: 'Certifications & Awards', items: ['AWS Certified Developer'] }
+                                            ]
+                                        })}
+                                        className="w-full py-1.5 rounded-lg border border-dashed border-primary/40 text-primary text-xs font-mono flex items-center justify-center gap-1 hover:bg-primary/10 cursor-pointer"
+                                    >
+                                        <Plus size={13} />
+                                        <span>Add Custom Section</span>
                                     </button>
                                 </div>
                             )}
@@ -904,6 +1037,36 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
                                     className="accent-primary w-4 h-4 cursor-pointer"
                                 />
                             </label>
+
+                            <div className="grid grid-cols-3 gap-1.5 pt-1">
+                                <div>
+                                    <div className="text-[10px] font-mono text-text-muted mb-0.5">Repo Label</div>
+                                    <input
+                                        type="text"
+                                        value={themeConfig.repoLabel ?? 'Repository'}
+                                        onChange={(e) => onUpdateTheme({ ...themeConfig, repoLabel: e.target.value })}
+                                        className="w-full px-2 py-1 text-[11px] rounded bg-dark border border-white/10 text-text focus:outline-none focus:border-primary"
+                                    />
+                                </div>
+                                <div>
+                                    <div className="text-[10px] font-mono text-text-muted mb-0.5">Play Store</div>
+                                    <input
+                                        type="text"
+                                        value={themeConfig.playStoreLabel ?? 'Play Store'}
+                                        onChange={(e) => onUpdateTheme({ ...themeConfig, playStoreLabel: e.target.value })}
+                                        className="w-full px-2 py-1 text-[11px] rounded bg-dark border border-white/10 text-text focus:outline-none focus:border-primary"
+                                    />
+                                </div>
+                                <div>
+                                    <div className="text-[10px] font-mono text-text-muted mb-0.5">App Store</div>
+                                    <input
+                                        type="text"
+                                        value={themeConfig.appStoreLabel ?? 'App Store'}
+                                        onChange={(e) => onUpdateTheme({ ...themeConfig, appStoreLabel: e.target.value })}
+                                        className="w-full px-2 py-1 text-[11px] rounded bg-dark border border-white/10 text-text focus:outline-none focus:border-primary"
+                                    />
+                                </div>
+                            </div>
                         </div>
 
                         {/* Section Order, Labels & Visibility */}

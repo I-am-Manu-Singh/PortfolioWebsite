@@ -18,6 +18,12 @@ export interface ResumeProject {
   highlights: string[];
 }
 
+export interface ResumeCustomSection {
+  id: string;
+  title: string;
+  items: string[];
+}
+
 export interface ResumeData {
   id: string;
   title: string;
@@ -25,6 +31,7 @@ export interface ResumeData {
   skills: ResumeSkillCategory[];
   experiences: ResumeExperience[];
   projects: ResumeProject[];
+  customSections?: ResumeCustomSection[];
 }
 
 export const resumesList: ResumeData[] = [

@@ -136,20 +136,31 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
     // 6. Education
     // 7. Languages
     const buildFullResumeHtml = (current: ResumeData) => {
+        const accent = themeConfig.accentColor || '#004f90';
+        const align = themeConfig.headerAlign || 'center';
+        const fontStack =
+            themeConfig.fontFamily === 'serif'
+                ? "Georgia, 'Times New Roman', serif"
+                : themeConfig.fontFamily === 'mono'
+                    ? "'Courier New', Courier, monospace"
+                    : "'Calibri', 'Helvetica Neue', Arial, sans-serif";
+        const getLabel = (id: ResumeSectionId) =>
+            (themeConfig.sectionLabels?.[id] ?? DEFAULT_SECTION_LABELS[id]).toUpperCase();
+
         return `<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Manpreet_Singh_${current.id.toUpperCase()}_Resume</title>
+    <title>${profileInfo.name.replace(/\s+/g, '_')}_${current.id.toUpperCase()}_Resume</title>
     <style>
         @page { size: A4; margin: 10mm 12mm; }
         * { box-sizing: border-box; }
-        body { font-family: 'Calibri', 'Helvetica Neue', Arial, sans-serif; color: #111111; line-height: 1.35; font-size: 9.5pt; margin: 0; padding: 12pt; background: #ffffff; }
-        .resume-header { text-align: center; border-bottom: 2pt solid #004f90; padding-bottom: 6pt; margin-bottom: 8pt; }
-        .candidate-name { font-size: 22pt; text-align: center; color: #004f90; font-weight: bold; letter-spacing: 0.5pt; margin: 0 0 3pt 0; text-transform: uppercase; }
-        .contact-details { text-align: center; font-size: 8.5pt; color: #222222; margin: 0 0 4pt 0; font-family: monospace; }
-        .track-title { text-align: center; font-size: 10pt; font-weight: bold; color: #004f90; text-transform: uppercase; letter-spacing: 1.5pt; margin: 2pt 0 0 0; }
-        .section-header { font-size: 10.5pt; border-bottom: 1.2pt solid #004f90; color: #004f90; margin: 9pt 0 4pt 0; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5pt; }
+        body { font-family: ${fontStack}; color: #111111; line-height: 1.35; font-size: 9.5pt; margin: 0; padding: 12pt; background: #ffffff; }
+        .resume-header { text-align: ${align}; border-bottom: 2pt solid ${accent}; padding-bottom: 6pt; margin-bottom: 8pt; }
+        .candidate-name { font-size: 22pt; text-align: ${align}; color: ${accent}; font-weight: bold; letter-spacing: 0.5pt; margin: 0 0 3pt 0; text-transform: uppercase; }
+        .contact-details { text-align: ${align}; font-size: 8.5pt; color: #222222; margin: 0 0 4pt 0; font-family: monospace; }
+        .track-title { text-align: ${align}; font-size: 10pt; font-weight: bold; color: ${accent}; text-transform: uppercase; letter-spacing: 1.5pt; margin: 2pt 0 0 0; }
+        .section-header { font-size: 10.5pt; border-bottom: 1.2pt solid ${accent}; color: ${accent}; margin: 9pt 0 4pt 0; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5pt; }
         .item-role { font-size: 9.5pt; margin: 0; color: #000000; font-weight: bold; }
         .item-company { color: #333333; font-weight: 600; font-style: italic; }
         .item-date { float: right; font-weight: bold; font-size: 8.5pt; color: #333333; }
@@ -163,27 +174,26 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
         .skills-category { font-weight: bold; width: 26%; color: #000000; }
         .footer-table { width: 100%; border-collapse: collapse; margin-top: 3pt; }
         .footer-table td { width: 50%; vertical-align: top; font-size: 9.5pt; }
-        .contact-details a { color: #004f90; text-decoration: underline; font-weight: 500; }
-        .badge-link { display: inline-block; font-size: 7.5pt; font-family: monospace; background: #f0f4f8; border: 1px solid #c2d4e5; color: #004f90; padding: 1pt 4pt; border-radius: 3pt; text-decoration: none; margin-left: 4pt; font-weight: 600; vertical-align: middle; }
+        .contact-details a { color: ${accent}; text-decoration: underline; font-weight: 500; }
+        .badge-link { display: inline-block; font-size: 7.5pt; font-family: monospace; background: #f0f4f8; border: 1px solid #c2d4e5; color: ${accent}; padding: 1pt 4pt; border-radius: 3pt; text-decoration: none; margin-left: 4pt; font-weight: 600; vertical-align: middle; }
     </style>
 </head>
 <body>
     <div class="resume-header">
-        <div class="candidate-name">MANPREET SINGH</div>
+        <div class="candidate-name">${profileInfo.name}</div>
         <div class="contact-details">
-            <a href="mailto:manpreetsinghkainth25@gmail.com">manpreetsinghkainth25@gmail.com</a> &nbsp;|&nbsp; 
-            <span>+91 7340007125</span> &nbsp;|&nbsp; 
-            <a href="https://www.linkedin.com/in/manpreet-singh001" target="_blank">LinkedIn</a> &nbsp;|&nbsp; 
-            <a href="https://github.com/I-am-Manu-Singh" target="_blank">GitHub</a> &nbsp;|&nbsp; 
-            <a href="https://leetcode.com/u/manu_singh" target="_blank">LeetCode</a>
+            <a href="mailto:${profileInfo.email}">${profileInfo.email}</a> &nbsp;|&nbsp; 
+            <span>${profileInfo.phone}</span>${profileInfo.links.map(l => ` &nbsp;|&nbsp; <a href="${l.url}" target="_blank">${l.label}</a>`).join('')}
         </div>
         <div class="track-title">${current.title.toUpperCase()}</div>
     </div>
 
-    <div class="section-header">PROFESSIONAL SUMMARY</div>
-    <p>${current.summary.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>
+    ${!themeConfig.hiddenSections.includes('summary') ? `
+    <div class="section-header">${getLabel('summary')}</div>
+    <p>${current.summary.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>` : ''}
 
-    <div class="section-header">TECHNICAL SKILLS MATRIX</div>
+    ${!themeConfig.hiddenSections.includes('skills') ? `
+    <div class="section-header">${getLabel('skills')}</div>
     <table class="skills-table">
         ${current.skills.map(s => `
             <tr>
@@ -191,7 +201,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                 <td>${s.items.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</td>
             </tr>
         `).join('')}
-    </table>
+    </table>` : ''}
 
     <div class="section-header">PROFESSIONAL EXPERIENCE</div>
     ${current.experiences.map(e => `
@@ -829,9 +839,14 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                                         {activeResume.experiences.map((exp, idx) => (
                                                             <div
                                                                 key={idx}
-                                                                className={`p-4 rounded-2xl border transition-colors space-y-2.5 print:border-0 print:p-0 ${
-                                                                    themeConfig.format === 'minimal' ? 'border-transparent bg-transparent px-0 py-1' : cardBg
+                                                                className={`p-4 rounded-xl border transition-colors space-y-2 print:border-0 print:p-0 ${
+                                                                    themeConfig.format === 'minimal' || themeConfig.format === 'classic'
+                                                                        ? 'border-transparent bg-transparent px-0 py-1.5'
+                                                                        : themeConfig.format === 'modern'
+                                                                            ? `border-l-4 rounded-l-none ${cardBg}`
+                                                                            : cardBg
                                                                 }`}
+                                                                style={themeConfig.format === 'modern' ? { borderLeftColor: themeConfig.accentColor } : undefined}
                                                             >
                                                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                                                                     <div>
@@ -856,7 +871,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                                                                 rel="noreferrer"
                                                                                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-mono hover:bg-emerald-500/25 transition-colors"
                                                                             >
-                                                                                <ExternalLink size={12} /> Play Store
+                                                                                <ExternalLink size={12} /> {themeConfig.playStoreLabel || 'Play Store'}
                                                                             </a>
                                                                         )}
                                                                         {exp.appStore && (
@@ -866,7 +881,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                                                                 rel="noreferrer"
                                                                                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-600 dark:text-blue-300 text-xs font-mono hover:bg-blue-500/25 transition-colors"
                                                                             >
-                                                                                <ExternalLink size={12} /> App Store
+                                                                                <ExternalLink size={12} /> {themeConfig.appStoreLabel || 'App Store'}
                                                                             </a>
                                                                         )}
                                                                     </div>
@@ -899,9 +914,14 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                                         {activeResume.projects.map((proj, idx) => (
                                                             <div
                                                                 key={idx}
-                                                                className={`p-4 rounded-2xl border transition-colors space-y-2 print:border-0 print:p-0 ${
-                                                                    themeConfig.format === 'minimal' ? 'border-transparent bg-transparent px-0 py-1' : cardBg
+                                                                className={`p-4 rounded-xl border transition-colors space-y-2 print:border-0 print:p-0 ${
+                                                                    themeConfig.format === 'minimal' || themeConfig.format === 'classic'
+                                                                        ? 'border-transparent bg-transparent px-0 py-1.5'
+                                                                        : themeConfig.format === 'modern'
+                                                                            ? `border-l-4 rounded-l-none ${cardBg}`
+                                                                            : cardBg
                                                                 }`}
+                                                                style={themeConfig.format === 'modern' ? { borderLeftColor: themeConfig.accentColor } : undefined}
                                                             >
                                                                 <div className="flex items-center justify-between gap-3">
                                                                     <h4 className="text-base font-bold font-outfit print:text-black">
@@ -919,7 +939,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                                                                 backgroundColor: `${themeConfig.accentColor}12`,
                                                                             }}
                                                                         >
-                                                                            <span>Repository</span>
+                                                                            <span>{themeConfig.repoLabel || 'Repository'}</span>
                                                                             <ExternalLink size={12} />
                                                                         </a>
                                                                     )}
@@ -991,20 +1011,28 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                         <div
                                             className={`pb-5 border-b space-y-2 print:border-black ${
                                                 themeConfig.headerAlign === 'left' ? 'text-left' : 'text-center'
-                                            }`}
-                                            style={{ borderColor: `${themeConfig.accentColor}40` }}
+                                            } ${themeConfig.format === 'creative' ? 'p-6 rounded-xl text-white border-b-0' : ''}`}
+                                            style={
+                                                themeConfig.format === 'creative'
+                                                    ? { backgroundColor: themeConfig.accentColor }
+                                                    : { borderColor: `${themeConfig.accentColor}40` }
+                                            }
                                         >
                                             <h1 className="text-3xl md:text-4xl font-extrabold font-outfit tracking-wide print:text-black">
                                                 {profileInfo.name}
                                             </h1>
                                             <p
-                                                className="font-mono text-xs md:text-sm font-semibold tracking-wider uppercase"
-                                                style={{ color: themeConfig.accentColor }}
+                                                className={`font-mono text-xs md:text-sm font-semibold tracking-wider uppercase ${
+                                                    themeConfig.format === 'creative' ? 'text-white/90' : ''
+                                                }`}
+                                                style={themeConfig.format === 'creative' ? undefined : { color: themeConfig.accentColor }}
                                             >
                                                 {activeResume.title.toUpperCase()}
                                             </p>
                                             <div
-                                                className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono pt-1 print:text-black ${mutedText} ${
+                                                className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono pt-1 print:text-black ${
+                                                    themeConfig.format === 'creative' ? 'text-white/85' : mutedText
+                                                } ${
                                                     themeConfig.headerAlign === 'left' ? 'justify-start' : 'justify-center'
                                                 }`}
                                             >
@@ -1024,8 +1052,48 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                             </div>
                                         </div>
 
-                                        {/* Dynamic Ordered Sections */}
-                                        {themeConfig.sectionOrder.map((secId) => renderSection(secId))}
+                                        {/* Dynamic Ordered Sections (Single Column vs Two-Column Sidebar) */}
+                                        {themeConfig.format === 'two-column' ? (
+                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                                <div
+                                                    className="md:col-span-1 space-y-5 p-4 rounded-xl border"
+                                                    style={{
+                                                        backgroundColor: `${themeConfig.accentColor}0d`,
+                                                        borderColor: `${themeConfig.accentColor}25`,
+                                                    }}
+                                                >
+                                                    {themeConfig.sectionOrder
+                                                        .filter((id) => id === 'skills' || id === 'education' || id === 'languages')
+                                                        .map((secId) => renderSection(secId))}
+                                                </div>
+                                                <div className="md:col-span-2 space-y-6">
+                                                    {themeConfig.sectionOrder
+                                                        .filter((id) => id !== 'skills' && id !== 'education' && id !== 'languages')
+                                                        .map((secId) => renderSection(secId))}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            themeConfig.sectionOrder.map((secId) => renderSection(secId))
+                                        )}
+
+                                        {/* Custom Sections */}
+                                        {(activeResume.customSections || []).map((sec) => (
+                                            <div key={sec.id} className="space-y-2">
+                                                <h3
+                                                    className="text-sm font-mono font-bold uppercase tracking-wider flex items-center gap-2 pb-1 border-b"
+                                                    style={{ color: themeConfig.accentColor, borderColor: `${themeConfig.accentColor}33` }}
+                                                >
+                                                    <span>{sec.title}</span>
+                                                </h3>
+                                                <ul className={`space-y-1 ${sizeClass} ${mutedText} list-disc list-inside print:text-black`}>
+                                                    {sec.items.map((item, iIdx) => (
+                                                        <li key={iIdx} className="leading-relaxed">
+                                                            {renderFormattedText(item)}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        ))}
                                     </div>
                                 );
                             })()}

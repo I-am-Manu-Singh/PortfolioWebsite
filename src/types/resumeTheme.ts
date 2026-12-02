@@ -1,4 +1,4 @@
-export type ResumeFormat = 'classic' | 'modern' | 'minimal' | 'executive' | 'compact';
+export type ResumeFormat = 'classic' | 'modern' | 'minimal' | 'executive' | 'compact' | 'two-column' | 'creative';
 
 export type ResumeFontFamily = 'sans' | 'serif' | 'mono' | 'outfit';
 
@@ -29,6 +29,9 @@ export interface ResumeThemeConfig {
     sectionOrder: ResumeSectionId[];
     hiddenSections: ResumeSectionId[];
     sectionLabels: Record<ResumeSectionId, string>;
+    repoLabel: string;
+    playStoreLabel: string;
+    appStoreLabel: string;
 }
 
 export interface ResumeEducationItem {
@@ -100,17 +103,20 @@ export const DEFAULT_RESUME_THEME: ResumeThemeConfig = {
     sectionOrder: ['summary', 'skills', 'experiences', 'projects', 'education', 'languages'],
     hiddenSections: [],
     sectionLabels: { ...DEFAULT_SECTION_LABELS },
+    repoLabel: 'Repository',
+    playStoreLabel: 'Play Store',
+    appStoreLabel: 'App Store',
 };
 
 export const ACCENT_COLOR_PRESETS: { name: string; value: string }[] = [
-    { name: 'Classic Navy', value: '#004f90' },
-    { name: 'Emerald', value: '#059669' },
-    { name: 'Indigo', value: '#4f46e5' },
-    { name: 'Crimson', value: '#dc2626' },
-    { name: 'Slate', value: '#334155' },
-    { name: 'Teal', value: '#0d9488' },
-    { name: 'Amber', value: '#d97706' },
-    { name: 'Violet', value: '#7c3aed' },
+    { name: 'Oxford Navy', value: '#0f2942' },
+    { name: 'Classic Blue', value: '#004f90' },
+    { name: 'Forest', value: '#065f46' },
+    { name: 'Indigo', value: '#3730a3' },
+    { name: 'Burgundy', value: '#881337' },
+    { name: 'Charcoal', value: '#1f2937' },
+    { name: 'Deep Teal', value: '#115e59' },
+    { name: 'Bronze', value: '#92400e' },
 ];
 
 export const FORMAT_PRESETS: {
@@ -178,6 +184,30 @@ export const FORMAT_PRESETS: {
             skillStyle: 'inline',
             spacing: 'compact',
             fontSize: 'sm',
+        },
+    },
+    {
+        id: 'two-column',
+        label: 'Two-Column Sidebar',
+        description: 'Skills, Education & Languages in left sidebar; Experience & Projects on right',
+        defaults: {
+            format: 'two-column',
+            headerAlign: 'left',
+            skillStyle: 'pills',
+            spacing: 'normal',
+            fontFamily: 'sans',
+        },
+    },
+    {
+        id: 'creative',
+        label: 'Creative Tech',
+        description: 'Bold colored header banner, modern pills & crisp cards',
+        defaults: {
+            format: 'creative',
+            headerAlign: 'left',
+            skillStyle: 'pills',
+            spacing: 'normal',
+            fontFamily: 'outfit',
         },
     },
 ];
