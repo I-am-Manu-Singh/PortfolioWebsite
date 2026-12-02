@@ -5,9 +5,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
     X, Download, ExternalLink, Briefcase, Code2, Sun, Moon, FolderGit2, 
     GraduationCap, Globe2, FileText, CheckCircle2, ChevronDown, 
-    Printer, FileSpreadsheet, FileCode
+    Printer, FileSpreadsheet, FileCode, Edit3, Palette
 } from 'lucide-react';
 import { resumesList, type ResumeData } from '../data/resumesData';
+import ResumeEditorPanel from './ResumeEditorPanel';
+import {
+    type ResumeThemeConfig,
+    type ResumeProfileInfo,
+    type ResumeSectionId,
+    DEFAULT_RESUME_THEME,
+    DEFAULT_RESUME_PROFILE,
+    DEFAULT_SECTION_LABELS,
+} from '../types/resumeTheme';
 
 interface ResumePreviewProps {
     isOpen: boolean;
@@ -19,10 +28,76 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
     const [selectedResumeId, setSelectedResumeId] = useState<string>('sde');
     const [viewMode, setViewMode] = useState<'interactive' | 'pdf'>('interactive');
     const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
+    const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
+    const [editorTab, setEditorTab] = useState<'content' | 'theme'>('content');
 
-    // Find the currently selected resume dynamically
-    const activeResume: ResumeData = resumesList.find(r => r.id === selectedResumeId) || resumesList[0];
+    // Persisted custom resumes, profile info, and theme config
+    const [customResumes, setCustomResumes] = useState<Record<string, ResumeData>>(() => {
+        try {
+            const saved = localStorage.getItem('portfolio_custom_resumes');
+            return saved ? JSON.parse(saved) : {};
+        } catch {
+            return {};
+        }
+    });
+
+    const [profileInfo, setProfileInfo] = useState<ResumeProfileInfo>(() => {
+        try {
+            const saved = localStorage.getItem('portfolio_resume_profile');
+            return saved ? { ...DEFAULT_RESUME_PROFILE, ...JSON.parse(saved) } : DEFAULT_RESUME_PROFILE;
+        } catch {
+            return DEFAULT_RESUME_PROFILE;
+        }
+    });
+
+    const [themeConfig, setThemeConfig] = useState<ResumeThemeConfig>(() => {
+        try {
+            const saved = localStorage.getItem('portfolio_resume_theme');
+            return saved ? { ...DEFAULT_RESUME_THEME, ...JSON.parse(saved) } : DEFAULT_RESUME_THEME;
+        } catch {
+            return DEFAULT_RESUME_THEME;
+        }
+    });
+
+    React.useEffect(() => {
+        try {
+            localStorage.setItem('portfolio_custom_resumes', JSON.stringify(customResumes));
+        } catch { /* ignore */ }
+    }, [customResumes]);
+
+    React.useEffect(() => {
+        try {
+            localStorage.setItem('portfolio_resume_profile', JSON.stringify(profileInfo));
+        } catch { /* ignore */ }
+    }, [profileInfo]);
+
+    React.useEffect(() => {
+        try {
+            localStorage.setItem('portfolio_resume_theme', JSON.stringify(themeConfig));
+        } catch { /* ignore */ }
+    }, [themeConfig]);
+
+    // Find the currently selected resume dynamically (with custom overrides)
+    const baseResume: ResumeData = resumesList.find(r => r.id === selectedResumeId) || resumesList[0];
+    const activeResume: ResumeData = customResumes[selectedResumeId] || baseResume;
     const drivePdfUrl = RESUME_DRIVE_URL;
+
+    const handleUpdateResume = (updated: ResumeData) => {
+        setCustomResumes(prev => ({ ...prev, [selectedResumeId]: updated }));
+    };
+
+    const handleResetResume = () => {
+        setCustomResumes(prev => {
+            const next = { ...prev };
+            delete next[selectedResumeId];
+            return next;
+        });
+        setProfileInfo(DEFAULT_RESUME_PROFILE);
+    };
+
+    const handleResetTheme = () => {
+        setThemeConfig(DEFAULT_RESUME_THEME);
+    };
 
     // Completely hide main navbar when resume modal is open to eliminate any overlap
     React.useEffect(() => {
@@ -447,6 +522,49 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                     </button>
                                 </div>
 
+                                {viewMode === 'interactive' && (
+                                    <div className="flex items-center gap-1.5">
+                                        <button
+                                            onClick={() => {
+                                                if (isEditorOpen && editorTab === 'content') {
+                                                    setIsEditorOpen(false);
+                                                } else {
+                                                    setEditorTab('content');
+                                                    setIsEditorOpen(true);
+                                                }
+                                            }}
+                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer border ${
+                                                isEditorOpen && editorTab === 'content'
+                                                    ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
+                                                    : 'bg-dark border-dark text-text-muted hover:text-text'
+                                            }`}
+                                            title="Open Resume Content Editor"
+                                        >
+                                            <Edit3 size={13} />
+                                            <span className="hidden sm:inline">Edit</span>
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                if (isEditorOpen && editorTab === 'theme') {
+                                                    setIsEditorOpen(false);
+                                                } else {
+                                                    setEditorTab('theme');
+                                                    setIsEditorOpen(true);
+                                                }
+                                            }}
+                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer border ${
+                                                isEditorOpen && editorTab === 'theme'
+                                                    ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
+                                                    : 'bg-dark border-dark text-text-muted hover:text-text'
+                                            }`}
+                                            title="Open Resume Theme & Format Styler"
+                                        >
+                                            <Palette size={13} />
+                                            <span className="hidden sm:inline">Styler</span>
+                                        </button>
+                                    </div>
+                                )}
+
                                 {/* Save / Export Dropdown */}
                                 <div className="relative">
                                     <button
@@ -546,7 +664,24 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                             })}
                         </div>
 
-                        {/* Modal Body / Viewer */}
+                        {/* Modal Body / Split-Pane Editor + Viewer */}
+                        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+                            {isEditorOpen && viewMode === 'interactive' && (
+                                <ResumeEditorPanel
+                                    activeTab={editorTab}
+                                    onTabChange={setEditorTab}
+                                    resume={activeResume}
+                                    onUpdateResume={handleUpdateResume}
+                                    profile={profileInfo}
+                                    onUpdateProfile={setProfileInfo}
+                                    themeConfig={themeConfig}
+                                    onUpdateTheme={setThemeConfig}
+                                    onResetResume={handleResetResume}
+                                    onResetTheme={handleResetTheme}
+                                    onImportJson={(imported) => handleUpdateResume(imported)}
+                                />
+                            )}
+
                         <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-dark custom-scrollbar print:p-0 print:overflow-visible">
                             {viewMode === 'pdf' ? (
                                 <div className="w-full h-full min-h-[600px] rounded-2xl overflow-hidden border border-white/10 bg-dark-card flex flex-col">
@@ -569,185 +704,332 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                         allow="autoplay"
                                     />
                                 </div>
-                            ) : (
-                                <div className="max-w-4xl mx-auto bg-dark-card border border-white/10 rounded-2xl p-6 md:p-10 shadow-xl space-y-8 print:border-0 print:shadow-none print:p-0 print:text-black print:bg-white">
-                                    {/* Resume Header */}
-                                    <div className="text-center pb-6 border-b border-dark space-y-2 print:border-black">
-                                        <h1 className="text-3xl md:text-4xl font-extrabold text-text font-outfit tracking-wide print:text-black">
-                                            MANPREET SINGH
-                                        </h1>
-                                        <p className="text-primary font-mono text-xs md:text-sm font-semibold tracking-wider uppercase">
-                                            {activeResume.title.toUpperCase()}
-                                        </p>
-                                        <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5 text-xs font-mono text-text-muted pt-1 print:text-black">
-                                            <a href="mailto:manpreetsinghkainth25@gmail.com" className="hover:text-primary transition-colors">
-                                                manpreetsinghkainth25@gmail.com
-                                            </a>
-                                            <span>•</span>
-                                            <span>+91 7340007125</span>
-                                            <span>•</span>
-                                            <a href="https://www.linkedin.com/in/manpreet-singh001" target="_blank" rel="noreferrer" className="hover:text-primary transition-colors">
-                                                LinkedIn
-                                            </a>
-                                            <span>•</span>
-                                            <a href="https://github.com/I-am-Manu-Singh" target="_blank" rel="noreferrer" className="hover:text-primary transition-colors">
-                                                GitHub
-                                            </a>
-                                            <span>•</span>
-                                            <a href="https://leetcode.com/u/manu_singh" target="_blank" rel="noreferrer" className="hover:text-primary transition-colors">
-                                                LeetCode
-                                            </a>
-                                        </div>
-                                    </div>
+                            ) : (() => {
+                                const isLightPaper = themeConfig.paperTheme === 'light';
+                                const isDarkPaper = themeConfig.paperTheme === 'dark';
+                                const paperBg = isLightPaper
+                                    ? 'bg-white text-slate-900 border-slate-200'
+                                    : isDarkPaper
+                                        ? 'bg-slate-900 text-slate-100 border-slate-800'
+                                        : 'bg-dark-card text-text border-white/10';
+                                const mutedText = isLightPaper ? 'text-slate-600' : 'text-text-muted';
+                                const cardBg = isLightPaper ? 'bg-slate-50 border-slate-200' : 'bg-dark border-dark';
+                                const fontClass =
+                                    themeConfig.fontFamily === 'serif'
+                                        ? 'font-serif'
+                                        : themeConfig.fontFamily === 'mono'
+                                            ? 'font-mono'
+                                            : themeConfig.fontFamily === 'outfit'
+                                                ? 'font-outfit'
+                                                : 'font-sans';
+                                const spacingClass =
+                                    themeConfig.spacing === 'compact'
+                                        ? 'space-y-4 p-5 md:p-7'
+                                        : themeConfig.spacing === 'relaxed'
+                                            ? 'space-y-10 p-7 md:p-12'
+                                            : 'space-y-7 p-6 md:p-10';
+                                const sizeClass =
+                                    themeConfig.fontSize === 'sm'
+                                        ? 'text-xs'
+                                        : themeConfig.fontSize === 'lg'
+                                            ? 'text-sm md:text-base'
+                                            : 'text-xs md:text-sm';
 
-                                    {/* Summary */}
-                                    <div className="space-y-2.5">
-                                        <h3 className="text-sm font-mono font-bold uppercase tracking-wider text-primary flex items-center gap-2">
-                                            <Code2 size={16} /> Professional Summary
-                                        </h3>
-                                        <p className="text-xs md:text-sm text-text-muted leading-relaxed print:text-black">
-                                            {renderFormattedText(activeResume.summary)}
-                                        </p>
-                                    </div>
+                                const getSectionTitle = (secId: ResumeSectionId) =>
+                                    themeConfig.sectionLabels?.[secId] ?? DEFAULT_SECTION_LABELS[secId];
 
-                                    {/* Skills Matrix */}
-                                    <div className="space-y-3">
-                                        <h3 className="text-sm font-mono font-bold uppercase tracking-wider text-primary flex items-center gap-2">
-                                            <Code2 size={16} /> Technical Skills Matrix
-                                        </h3>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                            {activeResume.skills.map((s, idx) => (
-                                                <div key={idx} className="p-3.5 rounded-xl bg-dark border border-dark space-y-1 print:border-0 print:p-0">
-                                                    <div className="text-xs font-mono font-bold text-text">
-                                                        {s.category}
-                                                    </div>
-                                                    <div className="text-xs text-text-muted leading-relaxed font-mono">
-                                                        {renderFormattedText(s.items)}
-                                                    </div>
+                                const renderSection = (secId: ResumeSectionId) => {
+                                    if (themeConfig.hiddenSections.includes(secId)) return null;
+
+                                    switch (secId) {
+                                        case 'summary':
+                                            return (
+                                                <div key="summary" className="space-y-2">
+                                                    <h3
+                                                        className="text-sm font-mono font-bold uppercase tracking-wider flex items-center gap-2 pb-1 border-b"
+                                                        style={{ color: themeConfig.accentColor, borderColor: `${themeConfig.accentColor}33` }}
+                                                    >
+                                                        {themeConfig.showIcons && <Code2 size={15} />}
+                                                        <span>{getSectionTitle('summary')}</span>
+                                                    </h3>
+                                                    <p className={`${sizeClass} ${mutedText} leading-relaxed print:text-black`}>
+                                                        {renderFormattedText(activeResume.summary)}
+                                                    </p>
                                                 </div>
-                                            ))}
-                                        </div>
-                                    </div>
+                                            );
 
-                                    {/* Experience */}
-                                    <div className="space-y-4">
-                                        <h3 className="text-sm font-mono font-bold uppercase tracking-wider text-primary flex items-center gap-2">
-                                            <Briefcase size={16} /> Professional Experience
-                                        </h3>
-                                        <div className="space-y-5">
-                                            {activeResume.experiences.map((exp, idx) => (
-                                                <div key={idx} className="p-5 rounded-2xl bg-dark border border-dark hover:border-primary/40 transition-colors space-y-3 print:border-0 print:p-0">
-                                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                                        <div>
-                                                            <h4 className="text-base font-bold text-text font-outfit print:text-black">
-                                                                {exp.role}
-                                                            </h4>
-                                                            <div className="text-xs font-mono text-secondary font-medium">
-                                                                {exp.company}
-                                                            </div>
+                                        case 'skills':
+                                            return (
+                                                <div key="skills" className="space-y-2.5">
+                                                    <h3
+                                                        className="text-sm font-mono font-bold uppercase tracking-wider flex items-center gap-2 pb-1 border-b"
+                                                        style={{ color: themeConfig.accentColor, borderColor: `${themeConfig.accentColor}33` }}
+                                                    >
+                                                        {themeConfig.showIcons && <Code2 size={15} />}
+                                                        <span>{getSectionTitle('skills')}</span>
+                                                    </h3>
+                                                    {themeConfig.skillStyle === 'pills' ? (
+                                                        <div className="space-y-2.5">
+                                                            {activeResume.skills.map((s, idx) => (
+                                                                <div key={idx} className="space-y-1">
+                                                                    <div className="text-xs font-mono font-bold">{s.category}</div>
+                                                                    <div className="flex flex-wrap gap-1.5">
+                                                                        {s.items.split(',').map((item, i) => (
+                                                                            <span
+                                                                                key={i}
+                                                                                className="px-2 py-0.5 rounded-md text-[11px] font-mono border"
+                                                                                style={{
+                                                                                    borderColor: `${themeConfig.accentColor}40`,
+                                                                                    backgroundColor: `${themeConfig.accentColor}12`,
+                                                                                    color: isLightPaper ? '#1e293b' : undefined,
+                                                                                }}
+                                                                            >
+                                                                                {item.trim()}
+                                                                            </span>
+                                                                        ))}
+                                                                    </div>
+                                                                </div>
+                                                            ))}
                                                         </div>
-                                                        <span className="text-xs font-mono text-text-muted bg-dark-card px-2.5 py-1 rounded-md self-start sm:self-auto border border-dark print:bg-transparent print:p-0">
-                                                            {exp.period}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* App Store Links */}
-                                                    {(exp.playStore || exp.appStore) && (
-                                                        <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
-                                                            {exp.playStore && (
-                                                                <a
-                                                                    href={exp.playStore}
-                                                                    target="_blank"
-                                                                    rel="noreferrer"
-                                                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-mono hover:bg-emerald-500/25 transition-colors"
-                                                                >
-                                                                    <ExternalLink size={12} /> Play Store App
-                                                                </a>
-                                                            )}
-                                                            {exp.appStore && (
-                                                                <a
-                                                                    href={exp.appStore}
-                                                                    target="_blank"
-                                                                    rel="noreferrer"
-                                                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-600 dark:text-blue-300 text-xs font-mono hover:bg-blue-500/25 transition-colors"
-                                                                >
-                                                                    <ExternalLink size={12} /> iOS App Store
-                                                                </a>
-                                                            )}
+                                                    ) : themeConfig.skillStyle === 'inline' ? (
+                                                        <div className="space-y-1">
+                                                            {activeResume.skills.map((s, idx) => (
+                                                                <div key={idx} className={`${sizeClass} leading-relaxed`}>
+                                                                    <span className="font-bold">{s.category}: </span>
+                                                                    <span className={mutedText}>{renderFormattedText(s.items)}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    ) : (
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                            {activeResume.skills.map((s, idx) => (
+                                                                <div key={idx} className={`p-3.5 rounded-xl border space-y-1 print:border-0 print:p-0 ${cardBg}`}>
+                                                                    <div className="text-xs font-mono font-bold">{s.category}</div>
+                                                                    <div className={`text-xs ${mutedText} leading-relaxed font-mono`}>
+                                                                        {renderFormattedText(s.items)}
+                                                                    </div>
+                                                                </div>
+                                                            ))}
                                                         </div>
                                                     )}
-
-                                                    <ul className="space-y-1.5 text-xs md:text-sm text-text-muted list-disc list-inside print:text-black">
-                                                        {exp.highlights.map((hl, hIdx) => (
-                                                            <li key={hIdx} className="leading-relaxed">
-                                                                {renderFormattedText(hl)}
-                                                            </li>
-                                                        ))}
-                                                    </ul>
                                                 </div>
-                                            ))}
-                                        </div>
-                                    </div>
+                                            );
 
-                                    {/* Domain Projects */}
-                                    <div className="space-y-4">
-                                        <h3 className="text-sm font-mono font-bold uppercase tracking-wider text-primary flex items-center gap-2">
-                                            <FolderGit2 size={16} /> Key Technical Projects
-                                        </h3>
-                                        <div className="space-y-4">
-                                            {activeResume.projects.map((proj, idx) => (
-                                                <div key={idx} className="p-5 rounded-2xl bg-dark border border-dark hover:border-primary/40 transition-colors space-y-2.5 print:border-0 print:p-0">
-                                                    <div className="flex items-center justify-between gap-3">
-                                                        <h4 className="text-base font-bold text-text font-outfit print:text-black">
-                                                            {proj.name}
-                                                        </h4>
-                                                        {proj.repo && (
-                                                            <a
-                                                                href={proj.repo}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-primary/10 hover:bg-primary text-primary hover:text-white border border-primary/20 hover:border-transparent text-xs font-mono font-medium transition-all shadow-sm print:hidden"
+                                        case 'experiences':
+                                            return (
+                                                <div key="experiences" className="space-y-3">
+                                                    <h3
+                                                        className="text-sm font-mono font-bold uppercase tracking-wider flex items-center gap-2 pb-1 border-b"
+                                                        style={{ color: themeConfig.accentColor, borderColor: `${themeConfig.accentColor}33` }}
+                                                    >
+                                                        {themeConfig.showIcons && <Briefcase size={15} />}
+                                                        <span>{getSectionTitle('experiences')}</span>
+                                                    </h3>
+                                                    <div className="space-y-4">
+                                                        {activeResume.experiences.map((exp, idx) => (
+                                                            <div
+                                                                key={idx}
+                                                                className={`p-4 rounded-2xl border transition-colors space-y-2.5 print:border-0 print:p-0 ${
+                                                                    themeConfig.format === 'minimal' ? 'border-transparent bg-transparent px-0 py-1' : cardBg
+                                                                }`}
                                                             >
-                                                                <span>Repository</span>
-                                                                <ExternalLink size={12} />
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                    <ul className="space-y-1 text-xs md:text-sm text-text-muted list-disc list-inside print:text-black">
-                                                        {proj.highlights.map((ph, pIdx) => (
-                                                            <li key={pIdx} className="leading-relaxed">
-                                                                {renderFormattedText(ph)}
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
+                                                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                                                                    <div>
+                                                                        <h4 className="text-base font-bold font-outfit print:text-black">
+                                                                            {exp.role}
+                                                                        </h4>
+                                                                        <div className="text-xs font-mono font-semibold" style={{ color: themeConfig.accentColor }}>
+                                                                            {exp.company}
+                                                                        </div>
+                                                                    </div>
+                                                                    <span className={`text-xs font-mono px-2.5 py-1 rounded-md self-start sm:self-auto border print:bg-transparent print:p-0 ${mutedText} ${cardBg}`}>
+                                                                        {exp.period}
+                                                                    </span>
+                                                                </div>
 
-                                    {/* Education & Languages */}
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-dark print:border-black">
-                                        <div className="p-4 rounded-xl bg-dark border border-dark space-y-2 print:border-0 print:p-0">
-                                            <h4 className="text-xs font-mono font-bold text-primary uppercase tracking-wider flex items-center gap-2">
-                                                <GraduationCap size={15} /> Education
-                                            </h4>
-                                            <div className="text-xs space-y-1 text-text-muted print:text-black">
-                                                <p className="font-semibold text-text print:text-black">MCA — Shri Khushal Das University (CGPA: 8.1)</p>
-                                                <p className="font-semibold text-text print:text-black">BCA — Kalinga University (CGPA: 7.5)</p>
+                                                                {(exp.playStore || exp.appStore) && (
+                                                                    <div className="flex flex-wrap items-center gap-2 pt-0.5 print:hidden">
+                                                                        {exp.playStore && (
+                                                                            <a
+                                                                                href={exp.playStore}
+                                                                                target="_blank"
+                                                                                rel="noreferrer"
+                                                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-mono hover:bg-emerald-500/25 transition-colors"
+                                                                            >
+                                                                                <ExternalLink size={12} /> Play Store
+                                                                            </a>
+                                                                        )}
+                                                                        {exp.appStore && (
+                                                                            <a
+                                                                                href={exp.appStore}
+                                                                                target="_blank"
+                                                                                rel="noreferrer"
+                                                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-600 dark:text-blue-300 text-xs font-mono hover:bg-blue-500/25 transition-colors"
+                                                                            >
+                                                                                <ExternalLink size={12} /> App Store
+                                                                            </a>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+
+                                                                <ul className={`space-y-1 ${sizeClass} ${mutedText} list-disc list-inside print:text-black`}>
+                                                                    {exp.highlights.map((hl, hIdx) => (
+                                                                        <li key={hIdx} className="leading-relaxed">
+                                                                            {renderFormattedText(hl)}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            );
+
+                                        case 'projects':
+                                            return (
+                                                <div key="projects" className="space-y-3">
+                                                    <h3
+                                                        className="text-sm font-mono font-bold uppercase tracking-wider flex items-center gap-2 pb-1 border-b"
+                                                        style={{ color: themeConfig.accentColor, borderColor: `${themeConfig.accentColor}33` }}
+                                                    >
+                                                        {themeConfig.showIcons && <FolderGit2 size={15} />}
+                                                        <span>{getSectionTitle('projects')}</span>
+                                                    </h3>
+                                                    <div className="space-y-3.5">
+                                                        {activeResume.projects.map((proj, idx) => (
+                                                            <div
+                                                                key={idx}
+                                                                className={`p-4 rounded-2xl border transition-colors space-y-2 print:border-0 print:p-0 ${
+                                                                    themeConfig.format === 'minimal' ? 'border-transparent bg-transparent px-0 py-1' : cardBg
+                                                                }`}
+                                                            >
+                                                                <div className="flex items-center justify-between gap-3">
+                                                                    <h4 className="text-base font-bold font-outfit print:text-black">
+                                                                        {proj.name}
+                                                                    </h4>
+                                                                    {proj.repo && (
+                                                                        <a
+                                                                            href={proj.repo}
+                                                                            target="_blank"
+                                                                            rel="noreferrer"
+                                                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-medium transition-all shadow-sm print:hidden"
+                                                                            style={{
+                                                                                borderColor: `${themeConfig.accentColor}40`,
+                                                                                color: themeConfig.accentColor,
+                                                                                backgroundColor: `${themeConfig.accentColor}12`,
+                                                                            }}
+                                                                        >
+                                                                            <span>Repository</span>
+                                                                            <ExternalLink size={12} />
+                                                                        </a>
+                                                                    )}
+                                                                </div>
+                                                                <ul className={`space-y-1 ${sizeClass} ${mutedText} list-disc list-inside print:text-black`}>
+                                                                    {proj.highlights.map((ph, pIdx) => (
+                                                                        <li key={pIdx} className="leading-relaxed">
+                                                                            {renderFormattedText(ph)}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            );
+
+                                        case 'education':
+                                            return (
+                                                <div key="education" className={`p-4 rounded-xl border space-y-1.5 print:border-0 print:p-0 ${cardBg}`}>
+                                                    <h4
+                                                        className="text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2"
+                                                        style={{ color: themeConfig.accentColor }}
+                                                    >
+                                                        {themeConfig.showIcons && <GraduationCap size={15} />}
+                                                        <span>{getSectionTitle('education')}</span>
+                                                    </h4>
+                                                    <div className={`${sizeClass} space-y-1 ${mutedText} print:text-black`}>
+                                                        {profileInfo.education.map((edu, eIdx) => (
+                                                            <p key={eIdx}>
+                                                                <span className="font-semibold">{edu.degree}</span>
+                                                                {edu.institution ? ` — ${edu.institution}` : ''}
+                                                                {edu.period ? ` (${edu.period})` : ''}
+                                                                {edu.details ? ` (${edu.details})` : ''}
+                                                            </p>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            );
+
+                                        case 'languages':
+                                            return (
+                                                <div key="languages" className={`p-4 rounded-xl border space-y-1.5 print:border-0 print:p-0 ${cardBg}`}>
+                                                    <h4
+                                                        className="text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-2"
+                                                        style={{ color: themeConfig.accentColor }}
+                                                    >
+                                                        {themeConfig.showIcons && <Globe2 size={15} />}
+                                                        <span>{getSectionTitle('languages')}</span>
+                                                    </h4>
+                                                    <p className={`${sizeClass} ${mutedText} print:text-black`}>
+                                                        {profileInfo.languages.join(', ')}
+                                                    </p>
+                                                </div>
+                                            );
+                                    }
+                                };
+
+                                return (
+                                    <div
+                                        className={`max-w-4xl mx-auto border rounded-2xl shadow-xl print:border-0 print:shadow-none print:p-0 print:text-black print:bg-white ${paperBg} ${fontClass} ${spacingClass}`}
+                                        style={
+                                            themeConfig.format === 'executive'
+                                                ? { borderTopWidth: '6px', borderTopColor: themeConfig.accentColor }
+                                                : undefined
+                                        }
+                                    >
+                                        {/* Resume Header */}
+                                        <div
+                                            className={`pb-5 border-b space-y-2 print:border-black ${
+                                                themeConfig.headerAlign === 'left' ? 'text-left' : 'text-center'
+                                            }`}
+                                            style={{ borderColor: `${themeConfig.accentColor}40` }}
+                                        >
+                                            <h1 className="text-3xl md:text-4xl font-extrabold font-outfit tracking-wide print:text-black">
+                                                {profileInfo.name}
+                                            </h1>
+                                            <p
+                                                className="font-mono text-xs md:text-sm font-semibold tracking-wider uppercase"
+                                                style={{ color: themeConfig.accentColor }}
+                                            >
+                                                {activeResume.title.toUpperCase()}
+                                            </p>
+                                            <div
+                                                className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono pt-1 print:text-black ${mutedText} ${
+                                                    themeConfig.headerAlign === 'left' ? 'justify-start' : 'justify-center'
+                                                }`}
+                                            >
+                                                <a href={`mailto:${profileInfo.email}`} className="hover:underline">
+                                                    {profileInfo.email}
+                                                </a>
+                                                <span>•</span>
+                                                <span>{profileInfo.phone}</span>
+                                                {profileInfo.links.map((lnk, lIdx) => (
+                                                    <React.Fragment key={lIdx}>
+                                                        <span>•</span>
+                                                        <a href={lnk.url} target="_blank" rel="noreferrer" className="hover:underline">
+                                                            {lnk.label}
+                                                        </a>
+                                                    </React.Fragment>
+                                                ))}
                                             </div>
                                         </div>
 
-                                        <div className="p-4 rounded-xl bg-dark border border-dark space-y-2 print:border-0 print:p-0">
-                                            <h4 className="text-xs font-mono font-bold text-primary uppercase tracking-wider flex items-center gap-2">
-                                                <Globe2 size={15} /> Languages
-                                            </h4>
-                                            <p className="text-xs text-text-muted print:text-black">
-                                                <strong className="text-text print:text-black">English</strong> (Fluent), <strong className="text-text print:text-black">Hindi</strong> (Native), <strong className="text-text print:text-black">Punjabi</strong> (Native)
-                                            </p>
-                                        </div>
+                                        {/* Dynamic Ordered Sections */}
+                                        {themeConfig.sectionOrder.map((secId) => renderSection(secId))}
                                     </div>
-                                </div>
-                            )}
+                                );
+                            })()}
+                        </div>
                         </div>
                     </motion.div>
                 </>
