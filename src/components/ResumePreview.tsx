@@ -29,7 +29,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
     const [viewMode, setViewMode] = useState<'interactive' | 'pdf'>('interactive');
     const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
     const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
-    const [editorTab, setEditorTab] = useState<'content' | 'theme'>('content');
+    const [editorTab, setEditorTab] = useState<'content' | 'theme' | 'json' | 'jd'>('content');
 
     // Persisted custom resumes, profile info, and theme config
     const [customResumes, setCustomResumes] = useState<Record<string, ResumeData>>(() => {
@@ -716,14 +716,15 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                 </div>
                             ) : (() => {
                                 const isLightPaper = themeConfig.paperTheme === 'light';
-                                const isDarkPaper = themeConfig.paperTheme === 'dark';
+                                const isDarkPaper = themeConfig.paperTheme === 'dark' || (themeConfig.paperTheme === 'auto' && theme === 'dark');
                                 const paperBg = isLightPaper
                                     ? 'bg-white text-slate-900 border-slate-200'
                                     : isDarkPaper
                                         ? 'bg-slate-900 text-slate-100 border-slate-800'
-                                        : 'bg-dark-card text-text border-white/10';
-                                const mutedText = isLightPaper ? 'text-slate-600' : 'text-text-muted';
-                                const cardBg = isLightPaper ? 'bg-slate-50 border-slate-200' : 'bg-dark border-dark';
+                                        : 'bg-white text-slate-900 border-slate-200';
+                                const mutedText = isDarkPaper ? 'text-slate-300' : 'text-slate-600';
+                                const cardBg = isDarkPaper ? 'bg-slate-800/70 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-900';
+                                const effectiveAccent = isDarkPaper ? '#60a5fa' : themeConfig.accentColor;
                                 const fontClass =
                                     themeConfig.fontFamily === 'serif'
                                         ? 'font-serif'
@@ -862,7 +863,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                                                     </span>
                                                                 </div>
 
-                                                                {(exp.playStore || exp.appStore) && (
+                                                                {(exp.playStore || exp.appStore || (exp.links && exp.links.length > 0)) && (
                                                                     <div className="flex flex-wrap items-center gap-2 pt-0.5 print:hidden">
                                                                         {exp.playStore && (
                                                                             <a
@@ -884,6 +885,22 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                                                                 <ExternalLink size={12} /> {themeConfig.appStoreLabel || 'App Store'}
                                                                             </a>
                                                                         )}
+                                                                        {(exp.links || []).map((lnk, lIdx) => (
+                                                                            <a
+                                                                                key={lIdx}
+                                                                                href={lnk.url}
+                                                                                target="_blank"
+                                                                                rel="noreferrer"
+                                                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono transition-colors"
+                                                                                style={{
+                                                                                    borderColor: `${effectiveAccent}50`,
+                                                                                    color: effectiveAccent,
+                                                                                    backgroundColor: `${effectiveAccent}15`,
+                                                                                }}
+                                                                            >
+                                                                                <ExternalLink size={12} /> {lnk.label}
+                                                                            </a>
+                                                                        ))}
                                                                     </div>
                                                                 )}
 
@@ -927,22 +944,41 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose }) => {
                                                                     <h4 className="text-base font-bold font-outfit print:text-black">
                                                                         {proj.name}
                                                                     </h4>
-                                                                    {proj.repo && (
-                                                                        <a
-                                                                            href={proj.repo}
-                                                                            target="_blank"
-                                                                            rel="noreferrer"
-                                                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-medium transition-all shadow-sm print:hidden"
-                                                                            style={{
-                                                                                borderColor: `${themeConfig.accentColor}40`,
-                                                                                color: themeConfig.accentColor,
-                                                                                backgroundColor: `${themeConfig.accentColor}12`,
-                                                                            }}
-                                                                        >
-                                                                            <span>{themeConfig.repoLabel || 'Repository'}</span>
-                                                                            <ExternalLink size={12} />
-                                                                        </a>
-                                                                    )}
+                                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                                        {proj.repo && (
+                                                                            <a
+                                                                                href={proj.repo}
+                                                                                target="_blank"
+                                                                                rel="noreferrer"
+                                                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-medium transition-all shadow-sm print:hidden"
+                                                                                style={{
+                                                                                    borderColor: `${effectiveAccent}40`,
+                                                                                    color: effectiveAccent,
+                                                                                    backgroundColor: `${effectiveAccent}12`,
+                                                                                }}
+                                                                            >
+                                                                                <span>{themeConfig.repoLabel || 'Repository'}</span>
+                                                                                <ExternalLink size={12} />
+                                                                            </a>
+                                                                        )}
+                                                                        {(proj.links || []).map((lnk, lIdx) => (
+                                                                            <a
+                                                                                key={lIdx}
+                                                                                href={lnk.url}
+                                                                                target="_blank"
+                                                                                rel="noreferrer"
+                                                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-medium transition-all shadow-sm print:hidden"
+                                                                                style={{
+                                                                                    borderColor: `${effectiveAccent}40`,
+                                                                                    color: effectiveAccent,
+                                                                                    backgroundColor: `${effectiveAccent}12`,
+                                                                                }}
+                                                                            >
+                                                                                <span>{lnk.label}</span>
+                                                                                <ExternalLink size={12} />
+                                                                            </a>
+                                                                        ))}
+                                                                    </div>
                                                                 </div>
                                                                 <ul className={`space-y-1 ${sizeClass} ${mutedText} list-disc list-inside print:text-black`}>
                                                                     {proj.highlights.map((ph, pIdx) => (

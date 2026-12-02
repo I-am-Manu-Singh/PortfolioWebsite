@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import {
     Palette, Edit3, Plus, Trash2, ArrowUp, ArrowDown, Eye, EyeOff,
     RotateCcw, Upload, ChevronDown, ChevronRight, Sparkles, Type,
-    Layout, AlignLeft, AlignCenter, Bold
+    Layout, AlignLeft, AlignCenter, Bold, Code, Target, Check
 } from 'lucide-react';
 import type { ResumeData } from '../data/resumesData';
 import {
@@ -15,8 +15,8 @@ import {
 } from '../types/resumeTheme';
 
 interface ResumeEditorPanelProps {
-    activeTab: 'content' | 'theme';
-    onTabChange: (tab: 'content' | 'theme') => void;
+    activeTab: 'content' | 'theme' | 'json' | 'jd';
+    onTabChange: (tab: 'content' | 'theme' | 'json' | 'jd') => void;
     resume: ResumeData;
     onUpdateResume: (updated: ResumeData) => void;
     profile: ResumeProfileInfo;
@@ -43,6 +43,16 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
 }) => {
     const [openSection, setOpenSection] = useState<string>('summary');
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const [jsonDraft, setJsonDraft] = useState<string>(() => JSON.stringify(resume, null, 2));
+    const [jsonError, setJsonError] = useState<string>('');
+    const [jdText, setJdText] = useState<string>('');
+
+    React.useEffect(() => {
+        if (activeTab === 'json') {
+            setJsonDraft(JSON.stringify(resume, null, 2));
+            setJsonError('');
+        }
+    }, [activeTab, resume]);
 
     const toggleAccordion = (id: string) => {
         setOpenSection(prev => (prev === id ? '' : id));
@@ -102,28 +112,50 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
     return (
         <div className="flex flex-col h-full bg-dark-card border-r border-white/10 w-full md:w-[380px] lg:w-[410px] shrink-0 overflow-hidden">
             {/* Top Mode Tabs */}
-            <div className="flex border-b border-dark bg-dark/60 p-1.5 gap-1.5 shrink-0">
+            <div className="grid grid-cols-4 border-b border-dark bg-dark/60 p-1.5 gap-1 shrink-0">
                 <button
                     onClick={() => onTabChange('content')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer ${
+                    className={`flex items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
                         activeTab === 'content'
                             ? 'bg-primary text-white shadow-sm'
                             : 'text-text-muted hover:text-text hover:bg-dark-card'
                     }`}
                 >
-                    <Edit3 size={14} />
-                    <span>Resume Editor</span>
+                    <Edit3 size={13} />
+                    <span>Edit</span>
                 </button>
                 <button
                     onClick={() => onTabChange('theme')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer ${
+                    className={`flex items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
                         activeTab === 'theme'
                             ? 'bg-primary text-white shadow-sm'
                             : 'text-text-muted hover:text-text hover:bg-dark-card'
                     }`}
                 >
-                    <Palette size={14} />
-                    <span>Theme & Styler</span>
+                    <Palette size={13} />
+                    <span>Style</span>
+                </button>
+                <button
+                    onClick={() => onTabChange('json')}
+                    className={`flex items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+                        activeTab === 'json'
+                            ? 'bg-primary text-white shadow-sm'
+                            : 'text-text-muted hover:text-text hover:bg-dark-card'
+                    }`}
+                >
+                    <Code size={13} />
+                    <span>JSON</span>
+                </button>
+                <button
+                    onClick={() => onTabChange('jd')}
+                    className={`flex items-center justify-center gap-1 py-2 px-1.5 rounded-lg text-[11px] font-mono font-semibold transition-all cursor-pointer ${
+                        activeTab === 'jd'
+                            ? 'bg-primary text-white shadow-sm'
+                            : 'text-text-muted hover:text-text hover:bg-dark-card'
+                    }`}
+                >
+                    <Target size={13} />
+                    <span>JD Tailor</span>
                 </button>
             </div>
 
@@ -554,6 +586,68 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
                                                     className="px-2 py-1 text-[11px] rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
                                                 />
                                             </div>
+                                            {/* Custom Links */}
+                                            <div className="space-y-1">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-[10px] font-mono text-text-muted">Custom Links</span>
+                                                    <button
+                                                        onClick={() => {
+                                                            const next = [...resume.experiences];
+                                                            next[idx] = {
+                                                                ...exp,
+                                                                links: [...(exp.links || []), { label: 'Demo', url: 'https://' }]
+                                                            };
+                                                            onUpdateResume({ ...resume, experiences: next });
+                                                        }}
+                                                        className="text-[10px] font-mono text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
+                                                    >
+                                                        <Plus size={10} /> Add Link
+                                                    </button>
+                                                </div>
+                                                {(exp.links || []).map((lnk, lIdx) => (
+                                                    <div key={lIdx} className="flex items-center gap-1">
+                                                        <input
+                                                            type="text"
+                                                            value={lnk.label}
+                                                            placeholder="Label"
+                                                            onChange={(e) => {
+                                                                const next = [...resume.experiences];
+                                                                const nextLinks = [...(exp.links || [])];
+                                                                nextLinks[lIdx] = { ...lnk, label: e.target.value };
+                                                                next[idx] = { ...exp, links: nextLinks };
+                                                                onUpdateResume({ ...resume, experiences: next });
+                                                            }}
+                                                            className="w-20 px-1.5 py-0.5 text-[11px] rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            value={lnk.url}
+                                                            placeholder="URL"
+                                                            onChange={(e) => {
+                                                                const next = [...resume.experiences];
+                                                                const nextLinks = [...(exp.links || [])];
+                                                                nextLinks[lIdx] = { ...lnk, url: e.target.value };
+                                                                next[idx] = { ...exp, links: nextLinks };
+                                                                onUpdateResume({ ...resume, experiences: next });
+                                                            }}
+                                                            className="flex-1 px-1.5 py-0.5 text-[11px] rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
+                                                        />
+                                                        <button
+                                                            onClick={() => {
+                                                                const next = [...resume.experiences];
+                                                                next[idx] = {
+                                                                    ...exp,
+                                                                    links: (exp.links || []).filter((_, i) => i !== lIdx)
+                                                                };
+                                                                onUpdateResume({ ...resume, experiences: next });
+                                                            }}
+                                                            className="p-0.5 text-red-400 hover:text-red-300 cursor-pointer"
+                                                        >
+                                                            <Trash2 size={10} />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
                                             <div className="space-y-1.5">
                                                 <div className="text-[10px] font-mono text-text-muted">Highlights</div>
                                                 {exp.highlights.map((hl, hIdx) => (
@@ -675,6 +769,68 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
                                                 }}
                                                 className="w-full px-2 py-1 text-xs rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
                                             />
+                                            {/* Custom Links */}
+                                            <div className="space-y-1">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-[10px] font-mono text-text-muted">Custom Links (Play Store, Demo, etc.)</span>
+                                                    <button
+                                                        onClick={() => {
+                                                            const next = [...resume.projects];
+                                                            next[idx] = {
+                                                                ...proj,
+                                                                links: [...(proj.links || []), { label: 'Play Store', url: 'https://' }]
+                                                            };
+                                                            onUpdateResume({ ...resume, projects: next });
+                                                        }}
+                                                        className="text-[10px] font-mono text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
+                                                    >
+                                                        <Plus size={10} /> Add Link
+                                                    </button>
+                                                </div>
+                                                {(proj.links || []).map((lnk, lIdx) => (
+                                                    <div key={lIdx} className="flex items-center gap-1">
+                                                        <input
+                                                            type="text"
+                                                            value={lnk.label}
+                                                            placeholder="Label"
+                                                            onChange={(e) => {
+                                                                const next = [...resume.projects];
+                                                                const nextLinks = [...(proj.links || [])];
+                                                                nextLinks[lIdx] = { ...lnk, label: e.target.value };
+                                                                next[idx] = { ...proj, links: nextLinks };
+                                                                onUpdateResume({ ...resume, projects: next });
+                                                            }}
+                                                            className="w-20 px-1.5 py-0.5 text-[11px] rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
+                                                        />
+                                                        <input
+                                                            type="text"
+                                                            value={lnk.url}
+                                                            placeholder="URL"
+                                                            onChange={(e) => {
+                                                                const next = [...resume.projects];
+                                                                const nextLinks = [...(proj.links || [])];
+                                                                nextLinks[lIdx] = { ...lnk, url: e.target.value };
+                                                                next[idx] = { ...proj, links: nextLinks };
+                                                                onUpdateResume({ ...resume, projects: next });
+                                                            }}
+                                                            className="flex-1 px-1.5 py-0.5 text-[11px] rounded bg-dark-card border border-white/10 text-text focus:outline-none focus:border-primary"
+                                                        />
+                                                        <button
+                                                            onClick={() => {
+                                                                const next = [...resume.projects];
+                                                                next[idx] = {
+                                                                    ...proj,
+                                                                    links: (proj.links || []).filter((_, i) => i !== lIdx)
+                                                                };
+                                                                onUpdateResume({ ...resume, projects: next });
+                                                            }}
+                                                            className="p-0.5 text-red-400 hover:text-red-300 cursor-pointer"
+                                                        >
+                                                            <Trash2 size={10} />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
                                             <div className="space-y-1.5">
                                                 {proj.highlights.map((hl, hIdx) => (
                                                     <div key={hIdx} className="flex items-start gap-1">
@@ -830,7 +986,7 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
                             )}
                         </div>
                     </>
-                ) : (
+                ) : activeTab === 'theme' ? (
                     /* THEME & STYLER TAB */
                     <div className="space-y-4">
                         {/* Format Presets */}
@@ -1124,6 +1280,151 @@ const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
                             </div>
                         </div>
                     </div>
+                ) : activeTab === 'json' ? (
+                    /* JSON QUICK EDITOR TAB */
+                    <div className="flex flex-col h-full space-y-2">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-mono font-bold text-text">Raw Resume JSON</span>
+                            <button
+                                onClick={() => {
+                                    try {
+                                        const parsed = JSON.parse(jsonDraft);
+                                        if (!parsed || typeof parsed !== 'object' || !parsed.title) {
+                                            setJsonError('JSON must include at least a "title" field.');
+                                            return;
+                                        }
+                                        setJsonError('');
+                                        onUpdateResume({
+                                            ...resume,
+                                            ...parsed,
+                                        });
+                                    } catch (err) {
+                                        setJsonError(err instanceof Error ? err.message : 'Invalid JSON');
+                                    }
+                                }}
+                                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-mono font-semibold hover:bg-primary-light cursor-pointer"
+                            >
+                                <Check size={12} />
+                                <span>Apply JSON</span>
+                            </button>
+                        </div>
+                        {jsonError && (
+                            <div className="p-2 rounded-lg bg-red-500/15 border border-red-500/30 text-[11px] font-mono text-red-400">
+                                {jsonError}
+                            </div>
+                        )}
+                        <textarea
+                            value={jsonDraft}
+                            onChange={(e) => setJsonDraft(e.target.value)}
+                            spellCheck={false}
+                            className="flex-1 min-h-[380px] w-full p-2.5 rounded-xl bg-dark border border-white/10 text-[11px] font-mono text-text focus:outline-none focus:border-primary resize-none custom-scrollbar"
+                        />
+                    </div>
+                ) : (
+                    /* JD TAILOR TAB */
+                    (() => {
+                        const resumeCorpus = [
+                            resume.title,
+                            resume.summary,
+                            ...resume.skills.map(s => `${s.category} ${s.items}`),
+                            ...resume.experiences.flatMap(e => [e.role, e.company, ...e.highlights]),
+                            ...resume.projects.flatMap(p => [p.name, ...p.highlights]),
+                        ].join(' ').toLowerCase();
+
+                        const commonTechKeywords = [
+                            'React', 'React Native', 'TypeScript', 'JavaScript', 'Node.js', 'Next.js',
+                            'Kotlin', 'Java', 'Swift', 'Flutter', 'Dart', 'Python', 'Go', 'C++', 'Rust',
+                            'AWS', 'Docker', 'Kubernetes', 'Firebase', 'Supabase', 'PostgreSQL', 'MongoDB',
+                            'SQLite', 'Redis', 'GraphQL', 'REST', 'WebSockets', 'WebRTC', 'CI/CD', 'Git',
+                            'Linux', 'Redux', 'Tailwind', 'Jetpack Compose', 'Android', 'iOS', 'Microservices',
+                            'System Design', 'SQL', 'NoSQL', 'Jest', 'Playwright', 'Testing', 'Agile',
+                        ];
+
+                        const jdLower = jdText.toLowerCase();
+                        const jdKeywords = jdText.trim()
+                            ? commonTechKeywords.filter(kw => jdLower.includes(kw.toLowerCase()))
+                            : [];
+                        const matched = jdKeywords.filter(kw => resumeCorpus.includes(kw.toLowerCase()));
+                        const missing = jdKeywords.filter(kw => !resumeCorpus.includes(kw.toLowerCase()));
+                        const matchScore = jdKeywords.length > 0 ? Math.round((matched.length / jdKeywords.length) * 100) : 0;
+
+                        return (
+                            <div className="space-y-3">
+                                <div className="space-y-1">
+                                    <div className="text-xs font-mono font-bold text-text flex items-center gap-1.5">
+                                        <Target size={13} className="text-primary" />
+                                        <span>Tailor to Job Description</span>
+                                    </div>
+                                    <p className="text-[11px] text-text-muted">
+                                        Paste a JD below to analyze matching &amp; missing skills/tech stack and add them to your resume.
+                                    </p>
+                                    <textarea
+                                        rows={6}
+                                        value={jdText}
+                                        onChange={(e) => setJdText(e.target.value)}
+                                        placeholder="Paste job description, requirements, and tech stack here..."
+                                        className="w-full p-2.5 rounded-xl bg-dark border border-white/10 text-xs text-text focus:outline-none focus:border-primary resize-y"
+                                    />
+                                </div>
+
+                                {jdKeywords.length > 0 && (
+                                    <div className="space-y-3 p-3 rounded-xl bg-dark/60 border border-dark">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-mono font-bold text-text">JD Keyword Match</span>
+                                            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-primary/20 text-primary">
+                                                {matchScore}% ({matched.length}/{jdKeywords.length})
+                                            </span>
+                                        </div>
+
+                                        {matched.length > 0 && (
+                                            <div className="space-y-1">
+                                                <div className="text-[10px] font-mono uppercase text-emerald-400">Matched in Resume</div>
+                                                <div className="flex flex-wrap gap-1">
+                                                    {matched.map(kw => (
+                                                        <span key={kw} className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                                            {kw}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {missing.length > 0 && (
+                                            <div className="space-y-2">
+                                                <div className="text-[10px] font-mono uppercase text-amber-400">Missing from Resume</div>
+                                                <div className="flex flex-wrap gap-1">
+                                                    {missing.map(kw => (
+                                                        <span key={kw} className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                                            {kw}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                                <button
+                                                    onClick={() => {
+                                                        const existingIdx = resume.skills.findIndex(s => s.category === 'JD-Tailored Stack');
+                                                        const nextSkills = [...resume.skills];
+                                                        if (existingIdx >= 0) {
+                                                            const merged = Array.from(new Set([
+                                                                ...nextSkills[existingIdx].items.split(',').map(s => s.trim()).filter(Boolean),
+                                                                ...missing,
+                                                            ])).join(', ');
+                                                            nextSkills[existingIdx] = { ...nextSkills[existingIdx], items: merged };
+                                                        } else {
+                                                            nextSkills.push({ category: 'JD-Tailored Stack', items: missing.join(', ') });
+                                                        }
+                                                        onUpdateResume({ ...resume, skills: nextSkills });
+                                                    }}
+                                                    className="w-full py-1.5 rounded-lg bg-primary text-white text-xs font-mono font-semibold hover:bg-primary-light cursor-pointer"
+                                                >
+                                                    + Add Missing Skills to Resume
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })()
                 )}
             </div>
 

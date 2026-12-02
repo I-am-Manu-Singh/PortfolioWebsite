@@ -3,18 +3,25 @@ export interface ResumeSkillCategory {
   items: string;
 }
 
+export interface ResumeItemLink {
+  label: string;
+  url: string;
+}
+
 export interface ResumeExperience {
   role: string;
   company: string;
   period: string;
   playStore?: string | null;
   appStore?: string | null;
+  links?: ResumeItemLink[];
   highlights: string[];
 }
 
 export interface ResumeProject {
   name: string;
   repo?: string;
+  links?: ResumeItemLink[];
   highlights: string[];
 }
 
