@@ -148,6 +148,13 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose, initialR
     const buildFullResumeHtml = (current: ResumeData) => {
         const accent = themeConfig.accentColor || '#004f90';
         const align = themeConfig.headerAlign || 'center';
+        const isCreative = themeConfig.format === 'creative';
+        const isExecutive = themeConfig.format === 'executive';
+        const isModern = themeConfig.format === 'modern';
+        const isTwoCol = themeConfig.format === 'two-column';
+        const fontPt = themeConfig.fontSize === 'sm' ? '8.5pt' : themeConfig.fontSize === 'lg' ? '10.5pt' : '9.5pt';
+        const lineH = themeConfig.spacing === 'compact' ? '1.22' : themeConfig.spacing === 'relaxed' ? '1.5' : '1.35';
+        const secMargin = themeConfig.spacing === 'compact' ? '6pt 0 3pt 0' : themeConfig.spacing === 'relaxed' ? '12pt 0 6pt 0' : '9pt 0 4pt 0';
         const fontStack =
             themeConfig.fontFamily === 'serif'
                 ? "Georgia, 'Times New Roman', serif"
@@ -156,6 +163,85 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose, initialR
                     : "'Calibri', 'Helvetica Neue', Arial, sans-serif";
         const getLabel = (id: ResumeSectionId) =>
             (themeConfig.sectionLabels?.[id] ?? DEFAULT_SECTION_LABELS[id]).toUpperCase();
+        const fmt = (t: string) => t.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+        const renderHtmlSection = (secId: ResumeSectionId): string => {
+            if (themeConfig.hiddenSections.includes(secId)) return '';
+            switch (secId) {
+                case 'summary':
+                    return `<div class="section-header">${getLabel('summary')}</div><p>${fmt(current.summary)}</p>`;
+                case 'skills':
+                    if (themeConfig.skillStyle === 'pills') {
+                        return `<div class="section-header">${getLabel('skills')}</div>
+                            ${current.skills.map(s => `
+                                <div style="margin-bottom: 4pt;">
+                                    <div style="font-weight:bold; font-size:8.5pt; margin-bottom:2pt;">${s.category}</div>
+                                    <div>${s.items.split(',').map(i => `<span class="pill-badge">${i.trim()}</span>`).join('')}</div>
+                                </div>
+                            `).join('')}`;
+                    }
+                    if (themeConfig.skillStyle === 'inline') {
+                        return `<div class="section-header">${getLabel('skills')}</div>
+                            ${current.skills.map(s => `<p style="margin:1.5pt 0;"><strong>${s.category}:</strong> ${fmt(s.items)}</p>`).join('')}`;
+                    }
+                    return `<div class="section-header">${getLabel('skills')}</div>
+                        <table class="skills-table">
+                            ${current.skills.map(s => `<tr><td class="skills-category">${s.category}:</td><td>${fmt(s.items)}</td></tr>`).join('')}
+                        </table>`;
+                case 'experiences':
+                    return `<div class="section-header">${getLabel('experiences')}</div>
+                        ${current.experiences.map(e => `
+                            <div class="item-block ${isModern ? 'modern-card' : ''}">
+                                <span class="item-date">${e.period}</span>
+                                <div class="item-role">
+                                    ${e.role} — <span class="item-company">${e.company}</span>
+                                    ${e.playStore ? `<a href="${e.playStore}" target="_blank" class="badge-link">${themeConfig.playStoreLabel || 'Play Store'}</a>` : ''}
+                                    ${e.appStore ? `<a href="${e.appStore}" target="_blank" class="badge-link">${themeConfig.appStoreLabel || 'App Store'}</a>` : ''}
+                                    ${(e.links || []).map(l => `<a href="${l.url}" target="_blank" class="badge-link">${l.label}</a>`).join('')}
+                                </div>
+                                <div class="clear"></div>
+                                <ul>${e.highlights.map(h => `<li>${fmt(h)}</li>`).join('')}</ul>
+                            </div>
+                        `).join('')}`;
+                case 'projects':
+                    return `<div class="section-header">${getLabel('projects')}</div>
+                        ${current.projects.map(p => `
+                            <div class="item-block ${isModern ? 'modern-card' : ''}">
+                                <div class="item-role">
+                                    ${p.name}
+                                    ${p.repo ? `<a href="${p.repo}" target="_blank" class="badge-link">${themeConfig.repoLabel || 'Repository'}</a>` : ''}
+                                    ${(p.links || []).map(l => `<a href="${l.url}" target="_blank" class="badge-link">${l.label}</a>`).join('')}
+                                </div>
+                                <ul>${p.highlights.map(h => `<li>${fmt(h)}</li>`).join('')}</ul>
+                            </div>
+                        `).join('')}`;
+                case 'education':
+                    return `<div class="section-header">${getLabel('education')}</div>
+                        ${profileInfo.education.map(edu => `
+                            <p style="margin:2pt 0;"><strong>${edu.degree}</strong>${edu.institution ? ` — ${edu.institution}` : ''}${edu.period ? ` (${edu.period})` : ''}${edu.details ? ` (${edu.details})` : ''}</p>
+                        `).join('')}`;
+                case 'languages':
+                    return `<div class="section-header">${getLabel('languages')}</div>
+                        <p>${profileInfo.languages.join(', ')}</p>`;
+            }
+        };
+
+        const customHtml = (current.customSections || []).map(sec => `
+            <div class="section-header">${sec.title.toUpperCase()}</div>
+            <ul>${sec.items.map(i => `<li>${fmt(i)}</li>`).join('')}</ul>
+        `).join('');
+
+        const bodyContent = isTwoCol
+            ? `<table style="width:100%; border-collapse:collapse;"><tr>
+                <td style="width:33%; vertical-align:top; padding-right:10pt; background:${accent}0d; padding:8pt; border-radius:4pt;">
+                    ${themeConfig.sectionOrder.filter(id => id === 'skills' || id === 'education' || id === 'languages').map(renderHtmlSection).join('')}
+                </td>
+                <td style="width:67%; vertical-align:top; padding-left:12pt;">
+                    ${themeConfig.sectionOrder.filter(id => id !== 'skills' && id !== 'education' && id !== 'languages').map(renderHtmlSection).join('')}
+                    ${customHtml}
+                </td>
+               </tr></table>`
+            : `${themeConfig.sectionOrder.map(renderHtmlSection).join('')}${customHtml}`;
 
         return `<!DOCTYPE html>
 <html>
@@ -165,13 +251,16 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose, initialR
     <style>
         @page { size: A4; margin: 10mm 12mm; }
         * { box-sizing: border-box; }
-        body { font-family: ${fontStack}; color: #111111; line-height: 1.35; font-size: 9.5pt; margin: 0; padding: 12pt; background: #ffffff; }
-        .resume-header { text-align: ${align}; border-bottom: 2pt solid ${accent}; padding-bottom: 6pt; margin-bottom: 8pt; }
-        .candidate-name { font-size: 22pt; text-align: ${align}; color: ${accent}; font-weight: bold; letter-spacing: 0.5pt; margin: 0 0 3pt 0; text-transform: uppercase; }
-        .contact-details { text-align: ${align}; font-size: 8.5pt; color: #222222; margin: 0 0 4pt 0; font-family: monospace; }
-        .track-title { text-align: ${align}; font-size: 10pt; font-weight: bold; color: ${accent}; text-transform: uppercase; letter-spacing: 1.5pt; margin: 2pt 0 0 0; }
-        .section-header { font-size: 10.5pt; border-bottom: 1.2pt solid ${accent}; color: ${accent}; margin: 9pt 0 4pt 0; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5pt; }
-        .item-role { font-size: 9.5pt; margin: 0; color: #000000; font-weight: bold; }
+        body { font-family: ${fontStack}; color: #111111; line-height: ${lineH}; font-size: ${fontPt}; margin: 0; padding: 12pt; background: #ffffff; ${isExecutive ? `border-top: 5pt solid ${accent};` : ''} }
+        .resume-header { text-align: ${align}; ${isCreative ? `background: ${accent}; color: #ffffff; padding: 12pt; border-radius: 4pt; margin-bottom: 10pt;` : `border-bottom: 2pt solid ${accent}; padding-bottom: 6pt; margin-bottom: 8pt;`} }
+        .candidate-name { font-size: 21pt; text-align: ${align}; color: ${isCreative ? '#ffffff' : accent}; font-weight: bold; letter-spacing: 0.5pt; margin: 0 0 3pt 0; text-transform: uppercase; }
+        .contact-details { text-align: ${align}; font-size: 8.5pt; color: ${isCreative ? '#f1f5f9' : '#222222'}; margin: 0 0 4pt 0; font-family: monospace; }
+        .contact-details a { color: ${isCreative ? '#ffffff' : accent}; text-decoration: underline; font-weight: 500; }
+        .track-title { text-align: ${align}; font-size: 10pt; font-weight: bold; color: ${isCreative ? '#e2e8f0' : accent}; text-transform: uppercase; letter-spacing: 1.5pt; margin: 2pt 0 0 0; }
+        .section-header { font-size: 10.5pt; border-bottom: 1.2pt solid ${accent}; color: ${accent}; margin: ${secMargin}; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5pt; }
+        .item-block { margin-bottom: 5.5pt; }
+        .modern-card { border-left: 2.5pt solid ${accent}; padding-left: 7pt; }
+        .item-role { font-size: ${fontPt}; margin: 0; color: #000000; font-weight: bold; }
         .item-company { color: #333333; font-weight: 600; font-style: italic; }
         .item-date { float: right; font-weight: bold; font-size: 8.5pt; color: #333333; }
         .clear { clear: both; }
@@ -182,9 +271,7 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose, initialR
         .skills-table { width: 100%; border-collapse: collapse; margin-top: 3pt; font-size: 9pt; }
         .skills-table td { padding: 2pt 0; vertical-align: top; }
         .skills-category { font-weight: bold; width: 26%; color: #000000; }
-        .footer-table { width: 100%; border-collapse: collapse; margin-top: 3pt; }
-        .footer-table td { width: 50%; vertical-align: top; font-size: 9.5pt; }
-        .contact-details a { color: ${accent}; text-decoration: underline; font-weight: 500; }
+        .pill-badge { display: inline-block; font-size: 8pt; background: ${accent}15; border: 1px solid ${accent}40; color: #111111; padding: 1pt 5pt; border-radius: 3pt; margin: 1pt 3pt 1pt 0; }
         .badge-link { display: inline-block; font-size: 7.5pt; font-family: monospace; background: #f0f4f8; border: 1px solid #c2d4e5; color: ${accent}; padding: 1pt 4pt; border-radius: 3pt; text-decoration: none; margin-left: 4pt; font-weight: 600; vertical-align: middle; }
     </style>
 </head>
@@ -192,63 +279,12 @@ const ResumePreview: React.FC<ResumePreviewProps> = ({ isOpen, onClose, initialR
     <div class="resume-header">
         <div class="candidate-name">${profileInfo.name}</div>
         <div class="contact-details">
-            <a href="mailto:${profileInfo.email}">${profileInfo.email}</a> &nbsp;|&nbsp; 
+            <a href="mailto:${profileInfo.email}">${profileInfo.email}</a> &nbsp;|&nbsp;
             <span>${profileInfo.phone}</span>${profileInfo.links.map(l => ` &nbsp;|&nbsp; <a href="${l.url}" target="_blank">${l.label}</a>`).join('')}
         </div>
         <div class="track-title">${current.title.toUpperCase()}</div>
     </div>
-
-    ${!themeConfig.hiddenSections.includes('summary') ? `
-    <div class="section-header">${getLabel('summary')}</div>
-    <p>${current.summary.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>` : ''}
-
-    ${!themeConfig.hiddenSections.includes('skills') ? `
-    <div class="section-header">${getLabel('skills')}</div>
-    <table class="skills-table">
-        ${current.skills.map(s => `
-            <tr>
-                <td class="skills-category">${s.category}:</td>
-                <td>${s.items.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</td>
-            </tr>
-        `).join('')}
-    </table>` : ''}
-
-    <div class="section-header">PROFESSIONAL EXPERIENCE</div>
-    ${current.experiences.map(e => `
-        <div style="margin-bottom: 5.5pt;">
-            <span class="item-date">${e.period}</span>
-            <div class="item-role">
-                ${e.role} — <span class="item-company">${e.company}</span>
-                ${e.playStore ? `<a href="${e.playStore}" target="_blank" class="badge-link">&#9658; Play Store</a>` : ""}
-                ${e.appStore ? `<a href="${e.appStore}" target="_blank" class="badge-link">&#63743; App Store</a>` : ""}
-            </div>
-            <div class="clear"></div>
-            <ul>
-                ${e.highlights.map(h => `<li>${h.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</li>`).join('')}
-            </ul>
-        </div>
-    `).join('')}
-
-    <div class="section-header">KEY TECHNICAL PROJECTS</div>
-    ${current.projects.map(p => `
-        <div style="margin-bottom: 5pt;">
-            <div class="item-role">
-                ${p.name}
-                ${p.repo ? `<a href="${p.repo}" target="_blank" class="badge-link">&#128279; GitHub Repo</a>` : ""}
-            </div>
-            <ul>
-                ${p.highlights.map(h => `<li>${h.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</li>`).join('')}
-            </ul>
-        </div>
-    `).join('')}
-
-    <div class="section-header">EDUCATION & LANGUAGES</div>
-    <table class="footer-table">
-        <tr>
-            <td><strong>MCA:</strong> Shri Khushal Das University (CGPA: 8.1)<br><strong>BCA:</strong> Kalinga University (CGPA: 7.5)</td>
-            <td><strong>Languages:</strong> English (Fluent), Hindi (Native), Punjabi (Native)</td>
-        </tr>
-    </table>
+    ${bodyContent}
 </body>
 </html>`;
     };

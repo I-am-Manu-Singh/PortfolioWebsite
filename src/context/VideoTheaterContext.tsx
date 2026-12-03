@@ -238,12 +238,14 @@ export const VideoTheaterProvider: React.FC<{ children: React.ReactNode }> = ({ 
         }
     };
 
-    const containerRef = (node: HTMLDivElement | null) => {
+    const containerRef = React.useCallback((node: HTMLDivElement | null) => {
+        if (containerNodeRef.current === node) return;
         containerNodeRef.current = node;
         if (node && currentVideo) {
             initOrLoadPlayer(currentVideo.id);
         }
-    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentVideo?.id]);
 
     return (
         <VideoTheaterContext.Provider
